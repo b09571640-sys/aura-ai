@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="AURA AI — an all-purpose AI assistant for learning, analysis, coding and practical problem solving.">
+<title>AURA AI — Advanced Universal Reasoning Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#0d2038;--line:#1e4268;--blue:#55c8ff;--text:#eaf6ff;--muted:#9bb4c9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#12365a 0,#071426 52%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:900px;margin:auto;padding:24px 14px 42px}.brand{text-align:center;margin:12px 0 24px}.orb{width:68px;height:68px;border:1px solid #62d6ff;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;box-shadow:0 0 32px #168bd866,inset 0 0 22px #168bd844;font-size:32px;color:var(--blue)}
+h1{margin:0;font-size:clamp(32px,8vw,50px);letter-spacing:4px;color:#9be4ff}.tag{color:var(--muted);margin-top:6px}
+.panel{background:#0b1b30ef;border:1px solid var(--line);border-radius:20px;padding:clamp(13px,3vw,20px);box-shadow:0 18px 60px #0005}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.chip{border:1px solid #245174;border-radius:99px;padding:7px 10px;color:#b9eaff;font-size:12px}
+#chat{min-height:220px;max-height:52vh;overflow:auto;padding:6px 2px}.msg{padding:12px 14px;border-radius:14px;margin:10px 0;white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}.aura{background:#102b46;border:1px solid #214e70}.user{background:#123b58;margin-left:7%;border:1px solid #28658b}.hint{color:var(--muted);text-align:center;padding:25px 8px}
+form{display:grid;gap:10px}.textarea{width:100%;min-height:78px;resize:vertical;background:#061426;border:1px solid #285477;border-radius:13px;padding:13px;color:white;font:inherit;outline:none}.textarea:focus{border-color:var(--blue)}
+button,.filelabel{background:linear-gradient(135deg,#1689c5,#2759b8);border:0;border-radius:12px;color:white;padding:12px 16px;font-weight:650;cursor:pointer}.filelabel{background:#163653;border:1px solid #2d5c7e}.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.small{font-size:12px;color:var(--muted)}button:disabled{opacity:.55;cursor:wait}input[type=file]{display:none}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:16px 0;line-height:1.5}.status{color:#a6e7ff;font-size:13px;min-height:20px}
+@media(max-width:520px){main{padding-top:14px}.panel{border-radius:16px}.actions button{flex:1}.user{margin-left:3%}}
+</style>
+</head>
+<body><main>
+<header class="brand"><div class="orb">✧</div><h1>AURA AI</h1><div class="tag">ADVANCED UNIVERSAL REASONING ASSISTANT</div><p class="tag">Ask questions. Analyse evidence. Solve practical problems.</p></header>
+<section class="panel">
+<div class="chips"><span class="chip">Advanced calculus</span><span class="chip">Science & engineering</span><span class="chip">Coding</span><span class="chip">Image analysis</span><span class="chip">Reality check</span></div>
+<div id="chat" aria-live="polite"><div class="hint">Hello! I'm AURA. Ask a question, share a calculation, or attach a project photo.</div></div>
+<form id="form">
+<textarea class="textarea" id="message" placeholder="Ask AURA anything…" required maxlength="12000"></textarea>
+<div class="actions"><label class="filelabel" for="image">＋ Add image</label><input id="image" type="file" accept="image/png,image/jpeg,image/webp"><span id="filename" class="small">No image selected</span><button id="send" type="submit">Ask AURA ↗</button></div>
+<div id="status" class="status" role="status"></div>
+</form></section>
+<footer>AURA can make mistakes. Verify important results and have safety-critical designs checked by qualified people. Do not share passwords or sensitive personal information.</footer>
+</main>
+<script>
+const form=document.querySelector("#form"),chat=document.querySelector("#chat"),msg=document.querySelector("#message"),file=document.querySelector("#image"),send=document.querySelector("#send"),statusEl=document.querySelector("#status");
+file.addEventListener("change",()=>{const f=file.files[0];document.querySelector("#filename").textContent=f?f.name:"No image selected";if(f&&f.size>5*1024*1024){statusEl.textContent="Please choose an image smaller than 5 MB.";file.value="";document.querySelector("#filename").textContent="No image selected";}});
+function bubble(text,cls){const d=document.createElement("div");d.className="msg "+cls;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+form.addEventListener("submit",async e=>{
+ e.preventDefault();const text=msg.value.trim();if(!text)return;const selected=file.files[0];
+ if(selected&&selected.size>5*1024*1024){statusEl.textContent="Image must be smaller than 5 MB.";return;}
+ const hint=chat.querySelector(".hint");if(hint)hint.remove();
+ bubble(text+(selected?"\n[Image attached: "+selected.name+"]":""),"user");
+ msg.value="";send.disabled=true;statusEl.textContent="AURA is analysing…";const wait=bubble("Thinking…","aura");
+ try{const data=new FormData();data.append("message",text);if(selected)data.append("image",selected);
+ const r=await fetch("/api/chat",{method:"POST",body:data});const result=await r.json();
+ wait.textContent=result.answer||result.error||"No response received.";
+ if(!r.ok)statusEl.textContent="AURA could not complete that request. Please try again.";else statusEl.textContent="";
+ }catch(err){wait.textContent="I couldn't connect to AURA. Please try again.";statusEl.textContent="Connection error."}
+ finally{send.disabled=false;file.value="";document.querySelector("#filename").textContent="No image selected";msg.focus()}
+});
+</script></body></html>
